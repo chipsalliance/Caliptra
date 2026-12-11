@@ -26,3 +26,5 @@ granted by the Caliptra Trademark Owner (TAC) in accordance with the
 | :----- | :---- | :--- | :---------- | :-------------- |
 | NVIDIA | Vera |  | 1.1 | Caliptra Core Only Trademark |
 | NVIDIA | Spectrum-6 |  | 1.1 | Caliptra Core Only Trademark |
+| AMD | Epyc 9006 Series |  | 1.1 | Caliptra Core Only Trademark |
+| AMD | Instinct MI400 Series |  | 1.1 | Caliptra Core Only Trademark |
