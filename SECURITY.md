@@ -32,12 +32,9 @@ PSIRT) and may get assigned a Common Vulnerabilities and Exposures number (CVE) 
 
 The Caliptra project is a listed [CVE Numbering Authority (CNA) with MITRE](https://www.cve.org/PartnerInformation/ListofPartners/partner/Caliptra).
 
-Vulnerabities can be reported by either of the following two approaches:
-
-1. Using the ["Report a Vulnerability"](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability#privately-reporting-a-security-vulnerabilityfeature) capability in GitHub for each repository directly OR
-2. Using email: [Vulnerabilities.caliptra-wg@lists.chipsalliance.org](mailto:Vulnerabilities.caliptra-wg@lists.chipsalliance.org).
-Reports may optionally be encrypted using the
-[Caliptra Vulnerability Reports Public PGP Key](https://github.com/chipsalliance/Caliptra/blob/main/pgp/CaliptraVulnerabilityReports_0xD285AE3F_public.asc).
+Vulnerabilities can be reported using the
+["Report a Vulnerability"](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability#privately-reporting-a-security-vulnerabilityfeature)
+capability in GitHub for each repository directly.
 
 | Repository         | Report Vulnerability                                                                      | Description                                                                         |
 | ------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -146,7 +143,7 @@ flowchart TB
 </center>
 
 - **Triage:** This state represents new reports that have been entered directly by a reporter. The security team will triage these reports and move them to
-either *Draft_New* or *Closed_Rejected*. When reports are entered by the security team in response to an email, the issue shall be transitioned directly to
+either *Draft_New* or *Closed_Rejected*. When reports are entered by the security team directly, the issue shall be transitioned directly to
 *Draft_New*.
 
 - **Draft_New:** This issue is awaiting disposition by the security team. The security team will analyze the issue, determine a responsible entity, assign
