@@ -14,5 +14,3 @@ Caliptra Technical Advisory Committee (TAC) Members.
 | Paul Chou | `nvpachou` | Nvidia | Voting |
 | Rahul Jain | `rahuljainNV` | Nvidia | RTL |
 | James Zhang | `jameszhang-nvidia` | Nvidia | Firmware |
-
-The TAC Chair is FILLME.
