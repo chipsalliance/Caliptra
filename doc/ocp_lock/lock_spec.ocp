@@ -97,6 +97,9 @@ bibliography: bibliography.yaml
 |                |         |                                     |
 |                |         | Clarify that KMB may rotate HPKE    |
 |                |         | KEM keys.                           |
+|                |         |                                     |
+|                |         | Clarify that HPKE-sealed access     |
+|                |         | keys use an empty AAD.              |
 +----------------+---------+-------------------------------------+
 
 \currenttemplateversion
@@ -529,12 +532,14 @@ When a user wishes to generate or enable an MPK (which is required prior to load
 1. Select the HPKE public key and obtain its certificate from the storage device.
 2. Validate the HPKE certificate and attached DICE certificate chain.
 3. Decode the HPKE capabilities of the storage device based on the HPKE certificate.
-4. Seal their access key using the HPKE public key.
+4. Seal their access key using the HPKE public key with an empty AAD.
 5. Transmit the sealed access key to the storage device.
 
 Upon receipt, KMB will unwrap the access key and proceed to generate or enable the MPK.
 
-Upon any Caliptra reset, the HPKE keypairs are regenerated. See @sec:reset-behavior. Additionally, KMB may rotate HPKE KEM keypairs when the KEM encapsulated secret is malformed. Integrations should be resilient to the HPKE KEM keypairs and their associated handles changing upon malformed input.
+All HPKE `ContextS.Seal()` and `ContextR.Open()` operations on MPK access keys (including both decryption operations in MPK access key rotation as described in @sec:mpk-access-key-rotation) must use an empty byte string as the AAD (`aad = ""`). MPK `metadata` is not part of the HPKE AAD; it is bound as AAD to the `WrappedKey` encryption of the MPK (along with `key_type` and `metadata_len`; see @sec:wrapped-key). KMB unwraps access keys with an empty AAD, so an access key sealed with any other AAD fails authentication; the command returns an error and KMB may rotate the HPKE keypair, as described below.
+
+Upon any Caliptra reset, the HPKE keypairs are regenerated. See @sec:reset-behavior. Additionally, KMB may rotate HPKE KEM keypairs when the KEM encapsulated secret is malformed or an access key otherwise fails to unwrap. Integrations should be resilient to the HPKE KEM keypairs and their associated handles changing upon malformed input.
 
 ##### HPKE algorithm support {#sec:hpke-algorithms}
 
@@ -574,7 +579,7 @@ Figures [-@fig:hpke-kem-mlkem], [-@fig:hpke-kem-hybrid], and [-@fig:hpke-kem-ecd
 
 ![HPKE AES-GCM key and IV derivation](./diagrams/hpke_key_derivation.drawio.svg){#fig:hpke-key-derivation}
 
-The HPKE sequence number is incremented for each decryption operation performed with keys derived from a given HPKE context. With the exception of MPK access key rotation as described in @sec:mpk-access-key-rotation, all flows that accept HPKE payloads will perform a single decryption operation with the computed context. MPK access key rotation will perform two decryption operations and will increment the sequence number between them.
+The HPKE sequence number is incremented for each decryption operation performed with keys derived from a given HPKE context. With the exception of MPK access key rotation as described in @sec:mpk-access-key-rotation, all flows that accept HPKE payloads will perform a single decryption operation with the computed context. MPK access key rotation will perform two decryption operations and will increment the sequence number between them. In all cases, including both decryption operations during MPK access key rotation, HPKE `ContextS.Seal()` and `ContextR.Open()` must be invoked with an empty byte string as the AAD; the HPKE `info` parameter is used for domain separation in the key schedule, while MPK `metadata` is not part of the HPKE AAD and is instead bound as AAD to the `WrappedKey` encryption of the MPK (along with `key_type` and `metadata_len`; see @sec:wrapped-key).
 
 ##### HPKE public key retrieval
 
@@ -600,7 +605,7 @@ To identify an MPK, at creation time drive firmware can provide "metadata" for t
 
 KMB performs the following steps:
 
-1. Unwrap the given MPK access key using the HPKE keypair held within KMB.
+1. Unwrap the given MPK access key using the HPKE keypair held within KMB (`ContextR.Open()` with an empty AAD).
 2. Randomly generate an MPK.
 3. Derive an MPK encryption key from the HEK, SEK, and decrypted access key.
 4. Encrypt the MPK to the MPK encryption key, attaching the given metadata as AAD.
@@ -616,7 +621,7 @@ Encrypted MPKs stored at rest in persistent storage are considered "locked", and
 
 To enable an MPK, KMB performs the following steps:
 
-1. Unwrap the given MPK access key using the HPKE keypair held within KMB.
+1. Unwrap the given MPK access key using the HPKE keypair held within KMB (`ContextR.Open()` with an empty AAD).
 2. Derive the MPK encryption key from the HEK, SEK, and decrypted access key.
 3. Decrypt the MPK using the MPK encryption key.
 4. Encrypt the MPK using the VEK, preserving the MPK metadata.
@@ -628,9 +633,9 @@ Drive firmware may then stash the encrypted Enabled MPK in volatile storage, and
 
 ##### MPK access key rotation {#sec:mpk-access-key-rotation}
 
-The access key to which an MPK is bound may be rotated. The user must prove that they have knowledge of both the current and new access key before a rotation is allowed. This is accomplished by the user wrapping both their current and new access key in the same HPKE payload. KMB performs the following steps:
+The access key to which an MPK is bound may be rotated. The user must prove that they have knowledge of both the current and new access key before a rotation is allowed. This is accomplished by the user wrapping both their current and new access key in the same HPKE payload using consecutive `ContextS.Seal()` calls with an empty AAD. KMB performs the following steps:
 
-1. Unwrap the given current access key and new access key using the HPKE keypair held within KMB, incrementing the HPKE sequence number between each decryption operation. Note that the sequence number increment is a side-effect of the \`ContextR.Open()\` HPKE operation.
+1. Unwrap the given current access key and new access key using the HPKE keypair held within KMB, invoking `ContextR.Open()` with an empty AAD for each decryption operation and incrementing the HPKE sequence number between them. Note that the sequence number increment is a side-effect of the `ContextR.Open()` HPKE operation.
 2. Derive the current MPK encryption key from the HEK, SEK, and decrypted current access key.
 3. Derive the new MPK encryption key from the HEK, SEK, and decrypted new access key.
 4. Decrypt the MPK using the current MPK encryption key.
@@ -647,7 +652,7 @@ A user that has bound an access key to an MPK may wish to confirm that their acc
 
 To test an MPK, KMB receives a wrapped MPK, wrapped MPK access key, and freshness nonce. KMB then performs the following steps:
 
-1. Unwrap the given MPK access key using the HPKE keypair held within KMB.
+1. Unwrap the given MPK access key using the HPKE keypair held within KMB (`ContextR.Open()` with an empty AAD).
 2. Derive the MPK encryption key from the HEK, SEK, and decrypted access key.
 3. Verify the integrity of the MPK ciphertext and AAD using the MPK encryption key, discarding the decrypted MPK in the process.
 4. Calculate and return the digest SHA2-384(MPK metadata || access key || nonce).
@@ -1505,7 +1510,7 @@ Table: ROTATE_HPKE_KEY output arguments {#tbl:rotate-hpke-key-output-args}
 
 #### GENERATE_MPK {#sec:generate-mpk-cmd}
 
-This command unwraps the specified access key, generates a random MPK, then encrypts the MPK with a Locked MPK encryption key. The Locked MPK is returned for the drive to persistently store. The given \`metadata\` is placed in the  \`metadata\` field of the returned MPK to cryptographically tie them together.
+This command unwraps the specified access key (using an empty HPKE AAD), generates a random MPK, then encrypts the MPK with a Locked MPK encryption key. The Locked MPK is returned for the drive to persistently store. The given `metadata` is placed in the `metadata` field of the returned `WrappedKey` and bound in its `WrappedKey` AAD (see @sec:wrapped-key); it is not used as HPKE AAD when unwrapping `sealed_access_key`.
 
 Command Code: 0x474D_504B ("GMPK")
 
@@ -1549,7 +1554,7 @@ Table: GENERATE_MPK output arguments {#tbl:generate-mpk-output-args}
 
 #### REWRAP_MPK {#sec:rewrap-mpk-cmd}
 
-This command follows the Access Key [rotation](#sec:mpk-access-key-rotation) flow.
+This command follows the Access Key [rotation](#sec:mpk-access-key-rotation) flow, unwrapping both `sealed_access_key` and `new_ak_ciphertext` with an empty HPKE AAD while preserving the MPK's `metadata` in the returned `WrappedKey` (see @sec:wrapped-key).
 
 The drive stores the returned Locked MPK and zeroizes the old Locked MPK.
 
@@ -1575,7 +1580,11 @@ Table: REWRAP_MPK input arguments {#tbl:rewrap-mpk-input-args}
 |                    | #sec:sealed-access-key) |                                 |
 +--------------------+-------------------------+---------------------------------+
 | new_ak_ciphertext  | u8[access_key_len+Nt]   | New access key ciphertext and   |
-|                    |                         | authentication tag.             |
+|                    |                         | authentication tag. Produced by |
+|                    |                         | the second `ContextS.Seal()`    |
+|                    |                         | call on the same HPKE context   |
+|                    |                         | as `sealed_access_key`, with an |
+|                    |                         | empty AAD.                      |
 |                    |                         | \`access_key_len\` is provided  |
 |                    |                         | by the SealedAccessKey. \`Nt\`  |
 |                    |                         | is the HPKE value associated    |
@@ -1605,7 +1614,7 @@ Table: REWRAP_MPK output arguments {#tbl:rewrap-mpk-output-args}
 
 #### ENABLE_MPK {#sec:enable-mpk-cmd}
 
-This command decrypts \`sealed_access_key\`, then uses it to derive a Locked MPK encryption key, which is used to decrypt \`locked_mpk\`. The MPK is then re-encrypted with the VEK. The Enabled MPK is returned.
+This command decrypts `sealed_access_key` (using an empty HPKE AAD), then uses it to derive a Locked MPK encryption key, which is used to decrypt `locked_mpk`. The MPK is then re-encrypted with the VEK. The Enabled MPK is returned.
 
 Command Code: 0x524D_504B ("RMPK")
 
@@ -1721,7 +1730,7 @@ Table: MIX_MPK output arguments {#tbl:mix-mpk-output-args}
 
 #### TEST_ACCESS_KEY {#sec:test-access-key-cmd}
 
-This command is used by the host to check the input access key is associated with the given MPK. The \`nonce\` is a random value to be included in the digest calculation to prevent response replay attacks. The output is calculated as SHA2-384(metadata || decrypted access key || nonce). The metadata is taken from the provided MPK's \`metadata\` field.
+This command is used by the host to check the input access key is associated with the given MPK. KMB unwraps `sealed_access_key` using an empty HPKE AAD and verifies `locked_mpk` using its `WrappedKey` AAD (see @sec:wrapped-key). The `nonce` is a random value to be included in the digest calculation to prevent response replay attacks. The output is calculated as SHA2-384(metadata || decrypted access key || nonce). The metadata is taken from the provided MPK's `metadata` field.
 
 Command Code: 0x5441_434B ("TACK")
 
@@ -1991,7 +2000,7 @@ This section defines common types used to interface between drive firmware and K
 
 ##### SealedAccessKey type {#sec:sealed-access-key}
 
-This type holds an HPKE-wrapped access key.
+This type holds an HPKE-wrapped access key. HPKE sealing and unwrapping of access keys must use an empty byte string as the AAD. Accordingly, `SealedAccessKey` carries the HPKE `info` field for the key schedule and omits an `aad` field. By contrast, `WrappedKey` (@sec:wrapped-key) binds its `key_type`, `metadata_len`, and `metadata` fields as AAD.
 
 Table: SealedAccessKey contents {#tbl:sealed-access-key-contents}
 
@@ -2018,7 +2027,8 @@ Table: SealedAccessKey contents {#tbl:sealed-access-key-contents}
 +----------------+-----------------------+------------------------------------------------+
 | padding        | u8[3]                 | Reserved.                                      |
 +----------------+-----------------------+------------------------------------------------+
-| ak_ciphertext  | u8[access_key_len+Nt] | Access key ciphertext and authentication tag.  |
+| ak_ciphertext  | u8[access_key_len+Nt] | Access key ciphertext and authentication tag,  |
+|                |                       | sealed with an empty AAD.                      |
 +----------------+-----------------------+------------------------------------------------+
 
 \`Nenc\` and \`Nt\` are HPKE values associated with the \`kem_id\` and \`aead_id\` identifiers from the given \`hpke_algorithm\`. For example, if byte 0 bit 0 of \`hpke_algorithm\` is set (indicating \`kem_id\` 0x0011 and \`aead_id\` 0x0002), then according to [@{draft-ietf-hpke-hpke}], \`Nenc\` and \`Nt\` would be 97 and 16, respectively.
