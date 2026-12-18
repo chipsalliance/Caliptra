@@ -461,13 +461,11 @@ The requirements in this section apply **only** to integrations pursuing the
 ## OCP Streaming Boot
 
 * **Checklist Item:**
-  * **Requirement:** OCP streaming boot MUST be implemented through a hardware
-    component provided as-is with the Caliptra Subsystem official RTL release. This
-    may be either the I3C interface or USB 2.0 interface, as applicable for the
-    consumed release version.
+  * **Requirement:** OCP streaming boot MUST be implemented through hardware
+    components provided as-is with the Caliptra Subsystem official RTL release.
   * **Evaluation Methodology:** Manufacturers MUST provide documentation or test
-    evidence demonstrating that OCP Streaming Boot is executed through the official I3C
-    or USB component in Caliptra Subsystem release code.
+    evidence demonstrating that OCP Streaming Boot is executed through the official
+    hardware components in Caliptra Subsystem release code.
 
 ## Manufacturing Debug Unlock
 
@@ -542,13 +540,13 @@ The requirements in this section apply **only** to integrations pursuing the
     the Integrator RTL Modification Requirements MUST be published to GitHub to obtain
     approval for the modification. This requirement applies to the top-level wrapper
     of Caliptra Subsystem and all underlying components as defined in the Caliptra
-    Subsystem Hardware Specification. For Caliptra Core, I3C core, and USB 2.0 core,
-    the integrated code must exactly match the design from the submodule pointer (if
-    present) that is part of the released Subsystem design. Caliptra Core ROM must also
-    be consumed as-is from a compatible official release. Refer to the Caliptra Subsystem
-    Integration Specification (section "Integration Considerations") from the
-    official release that was consumed for integration, as listed in
-    [Releases](https://github.com/chipsalliance/caliptra-ss/releases).
+    Subsystem Hardware Specification. For every RTL component that is present in
+    Caliptra Subsystem as a git submodule, the integrated code must exactly match
+    the design from the submodule pointer (if present) that is part of the released
+    Subsystem design. Caliptra Core ROM must also be consumed as-is from a compatible
+    official release. Refer to the Caliptra Subsystem Integration Specification
+    (section "Integration Considerations") from the official release that was
+    consumed for integration, as listed in [Releases](https://github.com/chipsalliance/caliptra-ss/releases).
   * **Evaluation Methodology:** Manufacturers MUST show all changes made to Subsystem
     RTL files. Manufacturers MUST show that changes to files in the Integrator RTL
     modification list are limited to the scope described in those requirements, and
