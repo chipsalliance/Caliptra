@@ -542,9 +542,9 @@ The requirements in this section apply **only** to integrations pursuing the
     the Integrator RTL Modification Requirements MUST be published to GitHub to obtain
     approval for the modification. This requirement applies to the top-level wrapper
     of Caliptra Subsystem and all underlying components as defined in the Caliptra
-    Subsystem Hardware Specification. For Caliptra Core, I3C core, and USB 2.0 core (if
-    applicable), the integrated code must exactly match the design from the submodule
-    pointer that is part of the released Subsystem design. Caliptra Core ROM must also
+    Subsystem Hardware Specification. For Caliptra Core, I3C core, and USB 2.0 core,
+    the integrated code must exactly match the design from the submodule pointer (if
+    present) that is part of the released Subsystem design. Caliptra Core ROM must also
     be consumed as-is from a compatible official release. Refer to the Caliptra Subsystem
     Integration Specification (section "Integration Considerations") from the
     official release that was consumed for integration, as listed in
